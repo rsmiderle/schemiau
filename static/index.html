@@ -1,0 +1,394 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>XSD Viewer</title>
+<link rel="stylesheet" href="style.css">
+<link rel="icon" href="gatinho.png">
+</head>
+<body>
+<div id="app">
+  <aside id="side">
+    <div class="brand"><img src="gatinho.png" alt="" width="22" height="22"> XSD Viewer
+      <span class="brand-actions"><button id="btnManual" class="icon-btn about-btn" title="Manual de uso (F1)">Manual</button><button id="btnAbout" class="icon-btn about-btn" title="Sobre o XSD Viewer">Sobre</button></span></div>
+
+    <section class="block">
+      <div class="block-head">
+        <span>Projetos</span>
+        <span class="head-actions">
+          <button id="btnCompare" class="icon-btn" title="Comparar os schemas de dois projetos">⇄</button>
+          <button id="btnNewProject" class="icon-btn" title="Novo projeto">+</button>
+        </span>
+      </div>
+      <ul id="projectList" class="list"></ul>
+    </section>
+
+    <section class="block" id="cmpBlock" hidden>
+      <div class="block-head">
+        <span>Comparação</span>
+        <span class="head-actions">
+          <button id="btnCmpEdit" class="icon-btn" title="Trocar os projetos comparados">⇄</button>
+          <button id="btnCmpExit" class="icon-btn danger" title="Sair da comparação">×</button>
+        </span>
+      </div>
+      <div id="cmpTitle" class="cmp-title"></div>
+      <label class="chk cmp-types" title="Na estrutura completa, mostra também os complexType e simpleType nomeados como raízes"><input type="checkbox" id="cmpTypes"> Incluir tipos globais como raiz</label>
+      <ul id="cmpPairs" class="list files pairs"></ul>
+    </section>
+
+    <section class="block" id="projectBlock" hidden>
+      <div class="block-head">
+        <span id="projectTitle">Arquivos</span>
+        <span class="head-actions">
+          <button id="btnRenameProject" class="icon-btn" title="Renomear projeto">✎</button>
+          <button id="btnDeleteProject" class="icon-btn danger" title="Excluir projeto">🗑</button>
+        </span>
+      </div>
+      <div id="linkBox" class="linkbox" hidden>
+        <div class="lk-title">Lendo da pasta</div>
+        <div id="linkPath" class="lk-path"></div>
+        <div id="linkMissing" class="lk-missing" hidden>Pasta não encontrada. Verifique se ela existe ou escolha outra.</div>
+        <div class="lk-actions">
+          <button class="btn" id="btnReload" title="Ler de novo os arquivos da pasta">Recarregar</button>
+          <button class="btn" id="btnChangeFolder">Trocar pasta…</button>
+        </div>
+      </div>
+      <label id="dropZone" class="drop">
+        <input id="fileInput" type="file" accept=".xsd,.xml,.wsdl,.zip" multiple hidden>
+        Arraste .xsd / .zip aqui<br><small>ou clique para escolher</small>
+      </label>
+      <ul id="fileList" class="list files"></ul>
+      <div class="opts">
+        <label>Raízes do arquivo
+          <select id="rootFile"><option value="">Todos os arquivos</option></select>
+        </label>
+        <label class="chk"><input type="checkbox" id="showTypes"> Incluir tipos globais como raiz</label>
+      </div>
+      <div id="warnings"></div>
+    </section>
+  </aside>
+
+  <main id="main">
+    <div class="toolbar">
+      <div class="search">
+        <input id="search" type="search" placeholder="Buscar elemento / atributo…  (Enter = próximo)" autocomplete="off" disabled>
+        <span id="searchCount" class="muted"></span>
+        <button id="btnPrev" class="btn" title="Anterior (Shift+Enter)" disabled>↑</button>
+        <button id="btnNext" class="btn" title="Próximo (Enter)" disabled>↓</button>
+      </div>
+      <div class="search-opts">
+        <div class="seg" id="viewSeg">
+          <button data-view="tree" class="on">Árvore</button>
+          <button data-view="diagram">Diagrama</button>
+          <button data-view="code" title="Ver o código-fonte dos XSD">Código</button>
+          <button data-view="validate" title="Validar um XML contra os schemas do projeto">Validar XML</button>
+        </div>
+        <label class="chk" title="A busca do topo procura também no nome do tipo. Ex.: dm_tipoGlosa encontra todos os elementos e atributos desse tipo, mesmo com outro nome. Não filtra a árvore."><input type="checkbox" id="optType"> buscar no tipo</label>
+        <label class="chk" title="A busca do topo procura também no texto das anotações (xs:documentation). Serve para achar um campo pela descrição. Não filtra a árvore."><input type="checkbox" id="optDoc"> buscar na documentação</label>
+        <button id="btnCollapse" class="btn" title="Recolher tudo">Recolher tudo</button>
+      </div>
+    </div>
+    <div id="cmpBar" hidden>
+      <span class="leg"><span class="dbadge add">novo</span><span class="dbadge rem">removido</span><span class="dbadge chg">alterado</span><span class="ddot"></span><span class="muted">contém alterações</span></span>
+      <span id="cmpStats"></span>
+      <span class="grow"></span>
+      <label class="chk"><input type="checkbox" id="cmpOnly"> Só diferenças</label>
+      <button class="btn" id="cmpPrev" title="Diferença anterior (Shift+F8)">↑ Anterior</button>
+      <span id="cmpPos" class="muted"></span>
+      <button class="btn" id="cmpNext" title="Próxima diferença (F8)">Próxima ↓</button>
+    </div>
+    <div id="results" hidden></div>
+    <div class="grid-head">
+      <div class="c-name">Nome</div>
+      <div class="c-type">Tipo</div>
+      <div class="c-card">Card.</div>
+      <div class="c-req">Obrigatoriedade</div>
+      <div class="c-rel">Relação</div>
+    </div>
+    <div id="tree" tabindex="0">
+      <div class="empty">Crie ou selecione um projeto à esquerda e envie os XSD.</div>
+    </div>
+    <div id="dbar" hidden>
+      <div id="crumbs"></div>
+      <div class="zoom">
+        <button class="btn" id="zoomOut" title="Diminuir (Ctrl+roda)">−</button>
+        <span id="zoomVal">100%</span>
+        <button class="btn" id="zoomIn" title="Aumentar (Ctrl+roda)">+</button>
+        <button class="btn" id="zoomReset" title="Tamanho original">1:1</button>
+      </div>
+    </div>
+    <div id="diagram" hidden><div id="canvas"></div></div>
+    <section id="code" hidden>
+      <div class="cbar">
+        <button class="btn" id="cBack" title="Voltar (Alt+←)" disabled>←</button>
+        <button class="btn" id="cFwd" title="Avançar (Alt+→)" disabled>→</button>
+        <select id="cFile" title="Arquivo"></select>
+        <input id="cFind" type="search" placeholder="Buscar no código  (:120 vai para a linha)" autocomplete="off" spellcheck="false">
+        <span id="cCount" class="muted"></span>
+        <button class="btn" id="cPrev" title="Anterior (Shift+Enter)" disabled>↑</button>
+        <button class="btn" id="cNext" title="Próximo (Enter)" disabled>↓</button>
+        <label class="chk"><input type="checkbox" id="cAll"> todos os arquivos</label>
+        <span class="grow"></span>
+        <label class="chk" title="Quebra e indenta as tags só na tela; o arquivo não é alterado"><input type="checkbox" id="cFormat"> Formatar</label>
+        <button class="btn" id="cUnfold" title="Abrir todas as dobras">Expandir tudo</button>
+        <button class="btn" id="cCopy" title="Copia o elemento marcado, ou o arquivo inteiro se não houver marcação">Copiar</button>
+      </div>
+      <div class="cbar2"><div id="cCrumbs"></div><button class="btn" id="cTree" disabled title="Abre na árvore o nó do elemento marcado">Ver na árvore</button></div>
+      <div id="cBox" tabindex="0"></div>
+    </section>
+    <section id="validator" hidden>
+      <div class="vbar">
+        <button class="btn primary" id="vOpen">Abrir XML…</button>
+        <input id="vFile" type="file" accept=".xml,.txt,text/xml,application/xml" hidden>
+        <button class="btn" id="vPasteBtn">Colar XML</button>
+        <button class="btn" id="vRun" disabled title="Valida de novo o mesmo XML com os schemas atuais do projeto">Validar de novo</button>
+        <span id="vFileName" class="muted">Abra, arraste ou cole um XML para validar contra os schemas do projeto.</span>
+      </div>
+      <div id="vSummary"></div>
+      <div class="vbody">
+        <div id="vErrors"></div>
+        <div id="vSource"></div>
+      </div>
+    </section>
+  </main>
+
+  <aside id="detail">
+    <div class="empty">Selecione um nó para ver os detalhes.</div>
+  </aside>
+</div>
+<div id="toast" hidden></div>
+<dialog id="newProj">
+  <form id="newProjForm" method="dialog">
+    <h3>Novo projeto</h3>
+    <label class="fld">Nome
+      <input id="npName" type="text" maxlength="80" required autocomplete="off">
+    </label>
+    <fieldset>
+      <label class="chk"><input type="radio" name="npMode" value="copy" checked> Enviar arquivos para o projeto <small class="muted">(cópia guardada pelo app)</small></label>
+      <label class="chk"><input type="radio" name="npMode" value="link"> Ler de uma pasta <small class="muted">(sem cópia; sempre lê os arquivos atuais)</small></label>
+    </fieldset>
+    <div id="npFolderRow" class="folder-row" hidden>
+      <input id="npFolder" type="text" placeholder="C:\caminho\da\pasta" autocomplete="off">
+      <button type="button" class="btn" id="npPick">Escolher…</button>
+    </div>
+    <div class="dlg-actions">
+      <button type="button" class="btn" id="npCancel">Cancelar</button>
+      <button type="submit" class="btn primary" id="npOk">Criar</button>
+    </div>
+  </form>
+</dialog>
+<dialog id="cmpDlg">
+  <form id="cmpForm" method="dialog">
+    <h3>Comparar projetos</h3>
+    <div class="cmp-sel">
+      <label class="fld">Projeto antigo (base)<select id="cmpA"></select></label>
+      <button type="button" class="btn" id="cmpSwap" title="Inverter">⇄</button>
+      <label class="fld">Projeto novo<select id="cmpB"></select></label>
+    </div>
+    <div class="muted cmp-hint">Arquivos que serão comparados (mesmo nome, ou mesmo prefixo com versão diferente):</div>
+    <ul id="cmpPreview" class="cmp-preview"></ul>
+    <div class="dlg-actions">
+      <button type="button" class="btn" id="cmpCancel">Cancelar</button>
+      <button type="submit" class="btn primary">Comparar</button>
+    </div>
+  </form>
+</dialog>
+<dialog id="vPasteDlg">
+  <form method="dialog" id="vPasteForm">
+    <h3>Colar XML</h3>
+    <textarea id="vPasteText" spellcheck="false" placeholder="Cole aqui o conteúdo do XML"></textarea>
+    <div class="dlg-actions">
+      <button type="button" class="btn" id="vPasteCancel">Cancelar</button>
+      <button type="submit" class="btn primary">Validar</button>
+    </div>
+  </form>
+</dialog>
+<dialog id="manual">
+  <div class="man-head"><img src="gatinho.png" alt="" width="28" height="28"><h2>Manual do XSD Viewer</h2><form method="dialog"><button class="btn">Fechar</button></form></div>
+  <div class="man-body">
+    <nav id="manToc"></nav>
+    <article id="manText">
+<section id="m-inicio">
+<h3>1. Primeiros passos</h3>
+<p>O XSD Viewer mostra a estrutura de um XML Schema (XSD) e confere se um XML segue esse schema. Tudo roda no seu computador: o app não usa servidor nem internet.</p>
+<ol>
+<li>Clique em <b>+</b> ao lado de <b>Projetos</b> e dê um nome ao projeto (por exemplo, "TISS 4.03").</li>
+<li>Escolha de onde vêm os XSD (veja <a href="#m-projetos">Projetos</a>).</li>
+<li>Os elementos globais do schema aparecem recolhidos. Clique em <b>+</b> ou no nome para abrir cada nó.</li>
+<li>Para conferir um arquivo, use a aba <b>Validar XML</b> (veja <a href="#m-validar">Validar XML</a>).</li>
+<li>Para ler o XSD original, use a aba <b>Código</b> (veja <a href="#m-codigo">Ver o código</a>).</li>
+<li>Para ver o que mudou entre duas versões, use <b>⇄</b> (veja <a href="#m-comparar">Comparar projetos</a>).</li>
+</ol>
+</section>
+
+<section id="m-projetos">
+<h3>2. Projetos</h3>
+<p>Cada projeto reúne os XSD de um padrão ou versão. Os <code>import</code> e <code>include</code> são resolvidos entre todos os arquivos do projeto, por isso coloque nele também os XSD importados (por exemplo, o <code>xmldsig-core-schema.xsd</code> da assinatura digital).</p>
+<table>
+<tr><th>Enviar arquivos para o projeto</th><td>O app guarda uma cópia dos XSD na pasta <code>projetos</code>, ao lado do executável. Arraste arquivos <code>.xsd</code> ou um <code>.zip</code> para a área "Arraste .xsd / .zip aqui". O × ao lado de cada arquivo remove a cópia.</td></tr>
+<tr><th>Ler de uma pasta</th><td>O projeto aponta para uma pasta sua, inclusive as subpastas, e não faz cópia. Ao voltar para a janela do app, ele relê a pasta e atualiza o que mudou. <b>Recarregar</b> força a releitura e <b>Trocar pasta…</b> aponta para outra pasta. O app nunca altera essa pasta.</td></tr>
+</table>
+<ul>
+<li><b>✎</b> renomeia o projeto. <b>🗑</b> exclui o projeto; num projeto de pasta, apaga só o vínculo, nunca os arquivos.</li>
+<li><b>Raízes do arquivo</b> limita as raízes aos elementos globais de um arquivo só.</li>
+<li><b>Incluir tipos globais como raiz</b> mostra também os complexType e simpleType nomeados.</li>
+<li>Erros de leitura e referências não resolvidas aparecem no fim da lateral. Uma referência não resolvida quase sempre é um XSD importado que falta no projeto.</li>
+</ul>
+</section>
+
+<section id="m-arvore">
+<h3>3. Visão em árvore</h3>
+<p>Cada linha é um nó do schema, com as colunas:</p>
+<table>
+<tr><th>Nome</th><td>Ícone do tipo de nó: <b>E</b> elemento, <b>A</b> atributo, <b>S</b> sequence, <b>C</b> choice, <b>All</b> all, <b>*</b> xs:any, <b>T</b> tipo global.</td></tr>
+<tr><th>Tipo</th><td>Tipo declarado (por exemplo, <code>st_texto20</code> ou <code>xs:date</code>), ou "anônimo" quando definido dentro do próprio elemento.</td></tr>
+<tr><th>Card.</th><td>Cardinalidade mín..máx (∞ = sem limite).</td></tr>
+<tr><th>Obrigatoriedade</th><td>Obrigatório, opcional ou condicional (quando está dentro de um choice ou de um grupo opcional).</td></tr>
+<tr><th>Relação</th><td>Como o nó se liga aos outros: opção (choice), all, list, union, extensão, recursivo.</td></tr>
+</table>
+<p>Com a árvore em foco, use <kbd>↑</kbd> <kbd>↓</kbd> para andar, <kbd>→</kbd> para abrir, <kbd>←</kbd> para fechar ou subir e <kbd>Enter</kbd> para abrir ou fechar. <b>Recolher tudo</b> fecha todos os nós.</p>
+</section>
+
+<section id="m-diagrama">
+<h3>4. Visão em diagrama</h3>
+<p>Mostra o schema como um mapa, no estilo do XMLSpy: cards para elementos, símbolos para sequence e choice, e cardinalidade como <code>0..∞</code>. Bordas tracejadas indicam elementos opcionais; cards empilhados indicam elementos que se repetem.</p>
+<ul>
+<li>Clique no <b>+</b> do card para abrir ou fechar. Com <kbd>Shift</kbd> + clique, abre três níveis de uma vez. Duplo clique no card também abre ou fecha.</li>
+<li>Arraste o fundo para mover o diagrama. Use <kbd>Ctrl</kbd> + roda do mouse, ou os botões − + 1:1, para o zoom.</li>
+<li>No painel de detalhes, <b>Abrir no diagrama a partir daqui</b> mostra só o ramo do nó selecionado. A trilha no topo volta aos níveis de cima.</li>
+</ul>
+</section>
+
+<section id="m-busca">
+<h3>5. Busca</h3>
+<ul>
+<li>Digite parte do nome de um elemento ou atributo (<kbd>Ctrl</kbd>+<kbd>F</kbd> leva até a busca). Use <code>@nome</code> para buscar só atributos.</li>
+<li>A lista mostra todos os resultados com o caminho completo. Clique num resultado, ou use <kbd>Enter</kbd> e <kbd>Shift</kbd>+<kbd>Enter</kbd>, para ir ao próximo ou ao anterior. O nó é aberto e destacado na árvore ou no diagrama.</li>
+<li>Sem nenhuma opção marcada, a busca procura só no nome dos elementos e atributos.</li><li><b>buscar no tipo:</b> procura também no nome do tipo. Por exemplo, <code>dm_tipoGlosa</code> encontra todos os elementos desse tipo, mesmo que tenham outro nome.</li><li><b>buscar na documentação:</b> procura também no texto das anotações (<code>xs:documentation</code>), para achar um campo pela descrição.</li><li>As duas opções podem ser usadas juntas. Elas só ampliam a busca do topo: não filtram a árvore nem o diagrama e não mudam a busca da aba <b>Código</b>. Quem coincide pelo nome aparece primeiro.</li>
+<li><kbd>Esc</kbd> limpa a busca.</li>
+</ul>
+</section>
+
+<section id="m-detalhes">
+<h3>6. Painel de detalhes</h3>
+<p>Ao selecionar um nó, o painel da direita mostra tipo, tipo base, cardinalidade, obrigatoriedade, default e fixed, as restrições (tamanho, padrão, dígitos, mínimo e máximo), os valores permitidos de um enumeration com sua documentação, o arquivo de origem e o caminho completo. Clique no caminho para copiá-lo.</p>
+</section>
+
+<section id="m-validar">
+<h3>7. Validar XML</h3>
+<p>Na aba <b>Validar XML</b>, o app confere um XML contra os schemas do projeto aberto.</p>
+<ol>
+<li>Abra o projeto com o schema certo (por exemplo, a versão TISS do arquivo).</li>
+<li>Clique em <b>Abrir XML…</b>, arraste o arquivo para a área do validador ou use <b>Colar XML</b>.</li>
+<li>O resultado aparece na hora: <span class="ok-txt">XML válido</span> ou a lista de erros com linha e coluna.</li>
+</ol>
+<ul>
+<li>Clique num erro para ver o trecho do XML com a linha destacada. O painel da direita mostra a definição daquele elemento no schema. <b>Ver no schema</b> abre o nó na árvore.</li>
+<li><b>Validar de novo</b> valida o mesmo XML outra vez. É útil depois de corrigir um XSD num projeto de pasta. Ao trocar de projeto, o XML carregado é validado com o novo schema.</li>
+<li>O XML é validado contra o elemento global com o mesmo nome e namespace da raiz do XML. O <code>xsi:schemaLocation</code> do arquivo é ignorado.</li>
+</ul>
+<p><b>O que é conferido:</b> XML bem formado; ordem e cardinalidade dos elementos (sequence, choice, all, grupos, xs:any e substitutionGroup); atributos obrigatórios, não declarados e com valor fixo; tipos nativos (datas, números, booleanos etc.); restrições de tipos simples (tamanho, pattern, enumeration, mínimo e máximo, totalDigits, fractionDigits); list e union; conteúdo simples, misto e vazio; <code>xsi:type</code> e <code>xsi:nil</code>.</p>
+<p><b>O que não é conferido:</b> regras de identidade (<code>xs:key</code>, <code>xs:unique</code>, <code>xs:keyref</code>), a unicidade de valores do tipo ID, assinatura digital e regras de negócio que não estão no XSD, como o hash do epílogo da TISS.</p>
+</section>
+
+<section id="m-comparar">
+<h3>8. Comparar projetos</h3>
+<p>Mostra o que mudou entre duas versões de um schema (por exemplo, TISS 4.02 e TISS 4.03), navegando pela própria estrutura.</p>
+<ol>
+<li>Clique em <b>⇄</b> ao lado de <b>Projetos</b>.</li>
+<li>Escolha o <b>projeto antigo (base)</b> e o <b>projeto novo</b>. O botão ⇄ do meio inverte os dois.</li>
+<li>Confira a lista de arquivos que serão comparados e clique em <b>Comparar</b>.</li>
+</ol>
+<p><b>Arquivos equivalentes:</b> são comparados os arquivos com o mesmo nome nos dois projetos, ou com o mesmo prefixo e só o sufixo de versão diferente. Por exemplo, <code>tissGuiasV4_02_00.xsd</code> é comparado com <code>tissGuiasV4_03_00.xsd</code>. Arquivos sem par aparecem como "só no antigo" ou "só no novo".</p>
+<p>A comparação abre na <b>estrutura completa</b>: a mesma árvore e o mesmo diagrama da visão normal, com todos os elementos, inclusive os que não mudaram, e só as diferenças destacadas. <b>Incluir tipos globais como raiz</b> acrescenta os complexType e simpleType nomeados.</p>
+<p>Na lateral fica também a lista de pares de arquivos, com a contagem de novos (+), removidos (−) e alterados (~). Clique num par para ver só os elementos e tipos globais daquele arquivo. Clique em <b>Estrutura completa</b> para voltar.</p>
+<table>
+<tr><th><span class="dbadge add">novo</span></th><td>Existe só no projeto novo. Tudo o que está dentro dele também é novo.</td></tr>
+<tr><th><span class="dbadge rem">removido</span></th><td>Existia no projeto antigo e não existe no novo.</td></tr>
+<tr><th><span class="dbadge chg">alterado</span></th><td>Existe nos dois, mas mudou: tipo, cardinalidade, obrigatoriedade, default ou fixed, restrições (tamanho, padrão, dígitos, mínimo e máximo) ou valores permitidos. Na árvore, o valor antigo aparece riscado ao lado do novo.</td></tr>
+<tr><th><span class="ddot"></span></th><td>O nó não mudou, mas algo dentro dele mudou. Siga o ponto para chegar à alteração.</td></tr>
+</table>
+<ul>
+<li>As marcações aparecem tanto na <b>árvore</b> quanto no <b>diagrama</b>.</li>
+<li><b>Só diferenças</b> esconde tudo o que não mudou e não leva a uma mudança.</li>
+<li><b>Próxima ↓</b> e <b>↑ Anterior</b> (ou <kbd>F8</kbd> e <kbd>Shift</kbd>+<kbd>F8</kbd>) abrem e posicionam a árvore ou o diagrama na diferença seguinte ou na anterior.</li>
+<li>A aba <b>Código</b> também compara, linha a linha: veja <a href="#m-codigo">Ver o código</a>.</li>
+<li>No painel de detalhes aparece o valor antigo e o novo de cada propriedade alterada, os valores incluídos e excluídos de um enumeration e a documentação anterior.</li>
+<li>Mudanças só na documentação não contam como diferença: aparecem no painel de detalhes e na contagem "só documentação".</li>
+<li>Um tipo alterado aparece no próprio tipo e em cada elemento que o usa. Para ver cada mudança uma única vez, use o par do arquivo de tipos (por exemplo, <code>tissSimpleTypes</code>).</li>
+<li>Para sair, clique no <b>×</b> do bloco Comparação ou abra um projeto na lista.</li>
+</ul>
+</section>
+
+<section id="m-codigo">
+<h3>9. Ver o código</h3>
+<p>A aba <b>Código</b> mostra o texto original dos XSD, com cores e números de linha. É só leitura: o app nunca altera os arquivos.</p>
+<ul>
+<li><b>Para abrir:</b> use a aba <b>Código</b>, clique num arquivo na lateral, ou selecione um nó e clique em <b>Ver no código</b> ou <b>Ver o tipo no código</b> no painel de detalhes.</li>
+<li><b>Ir para a definição:</b> clique num nome sublinhado (em <code>type</code>, <code>ref</code>, <code>base</code>, <code>schemaLocation</code> etc.). O app abre o arquivo certo na linha certa. <b>←</b> e <b>→</b> voltam e avançam.</li>
+<li><b>Localizar na estrutura:</b> clique numa linha para marcar o elemento e ver a trilha dele. <b>Ver na árvore</b> abre o nó correspondente. Se um tipo é usado em vários lugares, abre o primeiro.</li>
+<li><b>Dobras:</b> clique em ▾ ao lado do número da linha para recolher um bloco. <b>Recolher tudo</b> deixa só as declarações globais do arquivo e <b>Expandir tudo</b> reabre.</li>
+<li><b>Busca no texto:</b> <kbd>Ctrl</kbd>+<kbd>F</kbd> vai para a busca da aba, que procura em qualquer parte do código. Marque <b>todos os arquivos</b> para procurar no projeto inteiro. Digite <code>:120</code> para ir à linha 120. A busca do topo continua procurando nós do schema e, nesta aba, posiciona no código.</li>
+<li><b>Formatar:</b> quebra e indenta as tags só na tela. Liga sozinho quando o arquivo tem linhas longas demais.</li>
+<li><b>Copiar:</b> copia o elemento marcado, ou o arquivo inteiro se não houver marcação.</li>
+<li><b>Na comparação:</b> a aba mostra cada par de arquivos num texto só, com as diferenças destacadas (veja abaixo).</li>
+</ul>
+<h4>Comparar o código</h4>
+<p>Com uma comparação aberta (<a href="#m-comparar">Comparar projetos</a>), a aba <b>Código</b> mostra o arquivo novo inteiro, com as linhas do antigo encaixadas no lugar onde estavam. À esquerda ficam o número da linha no arquivo antigo e no novo.</p>
+<table>
+<tr><th><span class="s-add">+</span></th><td>Linha nova.</td></tr>
+<tr><th><span class="s-rem">−</span></th><td>Linha removida.</td></tr>
+<tr><th><span class="s-chg">~</span></th><td>Linha alterada: a versão antiga aparece em cima e a nova embaixo, com o trecho que mudou destacado em cada uma.</td></tr>
+</table>
+<ul>
+<li><b>Só diferenças</b> deixa apenas as linhas que mudaram e as tags que levam até elas, desde a raiz. Clique em <b>⋯ linha(s) sem alteração</b> para mostrar um trecho escondido.</li>
+<li><b>Próxima ↓</b> e <b>↑ Anterior</b> (<kbd>F8</kbd> e <kbd>Shift</kbd>+<kbd>F8</kbd>) vão para o trecho alterado seguinte ou anterior, passando de um arquivo para o outro. Com um par escolhido na lateral, ficam nesse arquivo.</li>
+<li>A comparação é linha a linha: aqui também aparecem mudanças em documentação, comentários e versões, que a árvore não conta. Diferenças só de espaços, indentação e linhas em branco são ignoradas.</li>
+<li>Se os dois arquivos quebram as linhas de formas diferentes, marque <b>Formatar</b> para igualar os dois antes de comparar.</li>
+</ul>
+</section>
+
+<section id="m-atalhos">
+<h3>10. Atalhos</h3>
+<table>
+<tr><th><kbd>F1</kbd></th><td>Abre este manual</td></tr>
+<tr><th><kbd>Ctrl</kbd>+<kbd>F</kbd></th><td>Vai para a busca</td></tr>
+<tr><th><kbd>Enter</kbd> / <kbd>Shift</kbd>+<kbd>Enter</kbd></th><td>Próximo / anterior resultado da busca</td></tr>
+<tr><th><kbd>Esc</kbd></th><td>Limpa a busca</td></tr>
+<tr><th><kbd>↑</kbd> <kbd>↓</kbd> <kbd>←</kbd> <kbd>→</kbd></th><td>Navegam na árvore</td></tr>
+<tr><th><kbd>Alt</kbd>+<kbd>←</kbd> / <kbd>Alt</kbd>+<kbd>→</kbd></th><td>Volta / avança na aba Código</td></tr>
+<tr><th><kbd>Shift</kbd> + clique no +</th><td>Abre três níveis no diagrama</td></tr>
+<tr><th><kbd>Ctrl</kbd> + roda</th><td>Zoom no diagrama</td></tr>
+<tr><th><kbd>F8</kbd> / <kbd>Shift</kbd>+<kbd>F8</kbd></th><td>Próxima / anterior diferença (na comparação)</td></tr>
+</table>
+</section>
+
+<section id="m-dicas">
+<h3>11. Dicas e dúvidas</h3>
+<ul>
+<li><b>Aviso "O Windows protegeu o computador":</b> o executável não tem assinatura digital. Clique em <b>Mais informações</b> e depois em <b>Executar assim mesmo</b>, ou desbloqueie o zip (Propriedades, Desbloquear) antes de descompactar.</li>
+<li><b>Onde ficam os dados:</b> os projetos ficam na pasta <code>projetos</code>, ao lado do executável. Para levar para outra máquina, copie essa pasta. As preferências (último projeto, visão, zoom) ficam no perfil do Windows.</li>
+<li><b>Nó marcado como recursivo:</b> o tipo dele já aparece entre os ancestrais. O app não abre esse nó para não entrar em laço infinito.</li>
+<li><b>"Referência não resolvida":</b> falta no projeto o XSD que declara aquele tipo ou elemento.</li>
+</ul>
+</section>
+    </article>
+  </div>
+</dialog>
+<dialog id="about">
+  <img src="gatinho.png" alt="Ícone do XSD Viewer" width="96" height="96">
+  <h2>XSD Viewer</h2>
+  <div class="ver">versão {{VERSION}}</div>
+  <p>Visualizador local de XML Schema (XSD). Organiza os schemas em projetos e mostra a estrutura em árvore ou em diagrama, com tipo, cardinalidade, obrigatoriedade e as relações entre os nós (sequence, choice, all, list, union). Tem busca que posiciona nos elementos encontrados, a visão do código dos XSD, um validador que confere se um XML segue o schema, apontando linha e coluna de cada erro, e a comparação entre versões de um schema.</p>
+  <p>Roda só no seu computador: não usa servidor nem internet. Um projeto pode guardar uma cópia dos XSD (na pasta <code>projetos</code>, ao lado do executável) ou ler direto de uma pasta sua, sempre com os arquivos atuais.</p>
+  <p class="autor">Feito por <b>Rafael Smiderle</b> com ajuda de IA (Claude, da Anthropic).</p>
+  <form method="dialog"><button class="btn" autofocus>Fechar</button></form>
+</dialog>
+<script src="xsd.js"></script>
+<script src="validate.js"></script>
+<script src="diff.js"></script>
+<script src="code.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
