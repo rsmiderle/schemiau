@@ -1,0 +1,36 @@
+# Ao receber uma tag vX.Y.Z, compila o executável e cria a release com ele e o zip.
+name: release
+on:
+  push:
+    tags: ['v*']
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v4
+      - name: Conferir se a tag bate com a versão do Cargo.toml
+        run: |
+          $v = [regex]::Match((Get-Content Cargo.toml -Raw), '(?m)^version = "([^"]+)"').Groups[1].Value
+          if ("v$v" -ne $env:GITHUB_REF_NAME) { throw "Tag $env:GITHUB_REF_NAME difere da versao $v do Cargo.toml" }
+      - name: Compilar
+        run: cargo build --release --locked
+      - name: Empacotar
+        run: |
+          Copy-Item target/release/Schemiau.exe .
+          python -X utf8 empacotar.py . schemiau.zip
+      - name: Criar a release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          @'
+          Baixe o **schemiau.zip** (com manual e fontes) ou só o **Schemiau.exe**. Requer Windows 10 ou 11 com WebView2.
+
+          Se aparecer "O Windows protegeu o computador", clique em **Mais informações** e em **Executar assim mesmo**: o executável não tem assinatura digital.
+          '@ | Set-Content notas.md -Encoding utf8
+          gh release create $env:GITHUB_REF_NAME Schemiau.exe schemiau.zip --verify-tag --title "Schemiau $($env:GITHUB_REF_NAME.TrimStart('v'))" --notes-file notas.md --generate-notes
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }

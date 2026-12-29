@@ -3,6 +3,10 @@
 Visualizador local de XML Schema (XSD), em **Rust**. É um único executável com janela própria:
 não usa servidor HTTP, não abre porta de rede e não precisa de Python nem de instalação.
 
+## Baixar
+
+Baixe o [schemiau.zip](https://github.com/rsmiderle/schemiau/releases/latest/download/schemiau.zip) ou só o [Schemiau.exe](https://github.com/rsmiderle/schemiau/releases/latest/download/Schemiau.exe) da [versão mais recente](https://github.com/rsmiderle/schemiau/releases/latest).
+
 ## Executar
 
 Dê dois cliques em `Schemiau.exe`. Se quiser, crie um atalho na área de trabalho
@@ -102,6 +106,7 @@ cargo build --release
 ```
 
 O executável é gerado em `target\release\Schemiau.exe`. A interface (`static\`) e o ícone (`assets\`) ficam embutidos nele.
+Para publicar uma versão, atualize `version` no `Cargo.toml` e envie uma tag `v<versão>`: o GitHub Actions compila e cria a release com o executável e o zip.
 Para regenerar o ícone, rode `python assets\gerar_icone.py`.
 Para depurar, rode com a variável `SCHEMIAU_DEBUG_PORT=9333`: isso habilita o DevTools e a depuração remota do WebView2.
 
