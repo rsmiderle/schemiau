@@ -7,6 +7,40 @@ não usa servidor HTTP, não abre porta de rede e não precisa de Python nem de 
 
 Baixe o [schemiau.zip](https://github.com/rsmiderle/schemiau/releases/latest/download/schemiau.zip) ou só o [Schemiau.exe](https://github.com/rsmiderle/schemiau/releases/latest/download/Schemiau.exe) da [versão mais recente](https://github.com/rsmiderle/schemiau/releases/latest).
 
+## Telas
+
+Os exemplos usam os schemas públicos do padrão TISS, da ANS.
+
+### Diagrama
+
+O schema como um mapa de cards. Bordas tracejadas são elementos opcionais, cards empilhados se repetem, e a caixa agrupa os filhos de um tipo nomeado.
+
+![Diagrama da guia SP-SADT, com os tipos agrupados em caixas e o painel de detalhes à direita](https://raw.githubusercontent.com/rsmiderle/schemiau/main/docs/diagrama.png)
+
+### Comparação no diagrama
+
+Compara duas versões do schema na própria estrutura: **verde** é novo, **laranja** é alterado e o ponto laranja indica que algo dentro do elemento mudou. À direita, o que mudou: aqui, 144 valores incluídos em `dm_tipoGlosa`.
+
+![Diagrama comparando a TISS 4.02 com a 4.03: tipoGlosa alterado, centroConsumo e observacao novos, e os demais elementos sem marcação](https://raw.githubusercontent.com/rsmiderle/schemiau/main/docs/comparacao-diagrama.png)
+
+Com **Só diferenças**, ficam apenas os elementos que mudaram e o caminho até eles:
+
+![O mesmo trecho do diagrama mostrando só os elementos novos e alterados e os que levam até eles](https://raw.githubusercontent.com/rsmiderle/schemiau/main/docs/comparacao-diagrama-so-diferencas.png)
+
+### Comparação na árvore e no código
+
+![Árvore da comparação com elementos novos em verde e alterados em laranja](https://raw.githubusercontent.com/rsmiderle/schemiau/main/docs/comparacao-arvore.png)
+
+![Código do arquivo novo com as linhas antigas encaixadas e o trecho alterado destacado](https://raw.githubusercontent.com/rsmiderle/schemiau/main/docs/comparacao-codigo.png)
+
+### Árvore e busca
+
+![Árvore com tipo, cardinalidade, obrigatoriedade e relação, posicionada num resultado da busca](https://raw.githubusercontent.com/rsmiderle/schemiau/main/docs/arvore.png)
+
+### Validação de XML
+
+![Lista de erros de um XML com linha, coluna e caminho, e o trecho do XML com a linha destacada](https://raw.githubusercontent.com/rsmiderle/schemiau/main/docs/validar.png)
+
 ## Executar
 
 Dê dois cliques em `Schemiau.exe`. Se quiser, crie um atalho na área de trabalho
