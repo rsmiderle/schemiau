@@ -1,11 +1,11 @@
-# XSD Viewer 🐱
+# Schemiau 🐱
 
 Visualizador local de XML Schema (XSD), em **Rust**. É um único executável com janela própria:
 não usa servidor HTTP, não abre porta de rede e não precisa de Python nem de instalação.
 
 ## Executar
 
-Dê dois cliques em `XsdViewer.exe`. Se quiser, crie um atalho na área de trabalho
+Dê dois cliques em `Schemiau.exe`. Se quiser, crie um atalho na área de trabalho
 (botão direito, "Enviar para" e "Área de trabalho").
 
 Requisito: Windows 10 ou 11 com o **WebView2**, que já vem no Windows 11 e na maioria dos Windows 10 atualizados.
@@ -14,9 +14,13 @@ Requisito: Windows 10 ou 11 com o **WebView2**, que já vem no Windows 11 e na m
 
 O executável não tem assinatura digital. Por isso o Windows mostra esse aviso na primeira vez quando o arquivo veio da internet ou de um anexo. Para evitar:
 
-- **Antes de descompactar:** clique com o botão direito no `xsd-viewer.zip`, vá em **Propriedades**, marque **Desbloquear** e clique em OK.
-  Se preferir o PowerShell, rode `Unblock-File .\xsd-viewer.zip`. O `.exe` extraído abre direto.
+- **Antes de descompactar:** clique com o botão direito no `schemiau.zip`, vá em **Propriedades**, marque **Desbloquear** e clique em OK.
+  Se preferir o PowerShell, rode `Unblock-File .\schemiau.zip`. O `.exe` extraído abre direto.
 - **Se o aviso já apareceu:** clique em **Mais informações** e depois em **Executar assim mesmo**. O Windows só pergunta uma vez.
+
+### Atualizar do XSD Viewer
+
+Até a versão 2.5, o Schemiau se chamava XSD Viewer. Para atualizar, feche o app, coloque o `Schemiau.exe` na mesma pasta do `XsdViewer.exe` (ao lado de `projetos`) e apague o executável antigo. Os projetos e as preferências são mantidos.
 
 ## Projetos
 
@@ -24,7 +28,7 @@ Ao criar um projeto (botão **+**), escolha um destes dois tipos:
 
 - **Enviar arquivos para o projeto:** o app guarda uma cópia dos XSD em `projetos\<nome>\`, ao lado do executável.
   Para adicionar arquivos, arraste `.xsd` ou um `.zip` (os XSD de dentro são extraídos).
-  Se a pasta do executável não for gravável, o app usa `%LOCALAPPDATA%\XsdViewer\projetos`.
+  Se a pasta do executável não for gravável, o app usa `%LOCALAPPDATA%\Schemiau\projetos`.
 - **Ler de uma pasta:** o projeto aponta para uma pasta sua, que você informa ou escolhe em "Escolher…". O app não faz cópia e sempre lê os arquivos atuais da pasta, inclusive das subpastas.
   - Ao voltar para a janela do app, ele relê a pasta e atualiza o que mudou. O botão **Recarregar** força a releitura.
   - **Trocar pasta…** aponta o projeto para outra pasta.
@@ -97,9 +101,9 @@ Pré-requisitos: Rust (rustup, toolchain MSVC) e Visual Studio Build Tools com C
 cargo build --release
 ```
 
-O executável é gerado em `target\release\XsdViewer.exe`. A interface (`static\`) e o ícone (`assets\`) ficam embutidos nele.
+O executável é gerado em `target\release\Schemiau.exe`. A interface (`static\`) e o ícone (`assets\`) ficam embutidos nele.
 Para regenerar o ícone, rode `python assets\gerar_icone.py`.
-Para depurar, rode com a variável `XSDV_DEBUG_PORT=9333`: isso habilita o DevTools e a depuração remota do WebView2.
+Para depurar, rode com a variável `SCHEMIAU_DEBUG_PORT=9333`: isso habilita o DevTools e a depuração remota do WebView2.
 
 ## Licença
 

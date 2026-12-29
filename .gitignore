@@ -1,6 +1,6 @@
 # compilação
 /target/
-/XsdViewer.exe
+/Schemiau.exe
 *.zip
 
 # projetos do usuário (XSD copiados e vínculos de pastas)

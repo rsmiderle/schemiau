@@ -1,4 +1,4 @@
-//! XSD Viewer — aplicativo desktop (sem servidor HTTP).
+//! Schemiau — aplicativo desktop (sem servidor HTTP).
 //!
 //! Abre uma janela com o WebView2 do Windows. A interface (static/) fica embutida no
 //! executável e conversa com este código por um protocolo interno da janela (`app://`),
@@ -48,7 +48,7 @@ impl From<io::Error> for ApiError {
 // ---------------------------------------------------------------- caminhos
 
 fn data_dir() -> PathBuf {
-    if let Ok(d) = std::env::var("XSDV_DATA") {
+    if let Ok(d) = std::env::var("SCHEMIAU_DATA") {
         return PathBuf::from(d);
     }
     let exe = std::env::current_exe().unwrap_or_default();
@@ -65,11 +65,20 @@ fn data_dir() -> PathBuf {
     local_app_dir().join("projetos")
 }
 
+/// Pasta de dados no perfil do usuário. Até a versão 2.5 o app se chamava XSD Viewer:
+/// na primeira execução a pasta antiga é renomeada, para manter preferências e projetos.
 fn local_app_dir() -> PathBuf {
-    std::env::var_os("LOCALAPPDATA")
-        .map(PathBuf::from)
-        .unwrap_or_else(std::env::temp_dir)
-        .join("XsdViewer")
+    static DIR: std::sync::OnceLock<PathBuf> = std::sync::OnceLock::new();
+    DIR.get_or_init(|| {
+        let base = std::env::var_os("LOCALAPPDATA").map(PathBuf::from).unwrap_or_else(std::env::temp_dir);
+        let (new, old) = (base.join("Schemiau"), base.join("XsdViewer"));
+        // se a pasta antiga estiver em uso (versão antiga aberta), continua nela desta vez
+        if !new.exists() && old.is_dir() && fs::rename(&old, &new).is_err() {
+            return old;
+        }
+        new
+    })
+    .clone()
 }
 
 fn valid_name(name: &str) -> bool {
@@ -123,7 +132,9 @@ fn is_schema(name: &str) -> bool {
 const MAX_LIST_FILES: usize = 5000;
 const MAX_LIST_DEPTH: usize = 10;
 /// Arquivo dentro da pasta do projeto que o vincula a uma pasta externa.
-const LINK_FILE: &str = ".xsdviewer-pasta.json";
+const LINK_FILE: &str = ".schemiau-pasta.json";
+/// Nome do mesmo arquivo até a versão 2.5; continua sendo lido.
+const OLD_LINK_FILE: &str = ".xsdviewer-pasta.json";
 
 fn list_files(d: &Path) -> Vec<Value> {
     fn walk(base: &Path, cur: &Path, depth: usize, out: &mut Vec<(String, u64, u64)>) {
@@ -160,7 +171,7 @@ fn list_files(d: &Path) -> Vec<Value> {
 
 /// Pasta externa vinculada ao projeto, se houver.
 fn linked_source(project: &Path) -> Option<PathBuf> {
-    let txt = fs::read_to_string(project.join(LINK_FILE)).ok()?;
+    let txt = fs::read_to_string(project.join(LINK_FILE)).or_else(|_| fs::read_to_string(project.join(OLD_LINK_FILE))).ok()?;
     let v: Value = serde_json::from_str(&txt).ok()?;
     v["source"].as_str().filter(|s| !s.is_empty()).map(PathBuf::from)
 }
@@ -178,6 +189,7 @@ fn set_link(project: &Path, source: &str) -> ApiResult<String> {
     let src = src.canonicalize().unwrap_or(src);
     let s = src.to_string_lossy().trim_start_matches(r"\\?\").to_string();
     fs::write(project.join(LINK_FILE), json!({ "source": s }).to_string())?;
+    let _ = fs::remove_file(project.join(OLD_LINK_FILE));
     Ok(s)
 }
 
@@ -450,7 +462,7 @@ fn main() -> wry::Result<()> {
 
     let event_loop = EventLoopBuilder::new().build();
     let window = WindowBuilder::new()
-        .with_title("XSD Viewer")
+        .with_title("Schemiau")
         .with_inner_size(LogicalSize::new(1400.0, 860.0))
         .with_maximized(true)
         .with_window_icon(tao::window::Icon::from_rgba(CAT_RGBA_64.to_vec(), 64, 64).ok())
@@ -458,12 +470,12 @@ fn main() -> wry::Result<()> {
         .expect("falha ao criar a janela");
 
     // dados do WebView2 (localStorage etc.) fora da pasta do executável
-    let debug_port = std::env::var("XSDV_DEBUG_PORT").ok().filter(|p| p.parse::<u16>().is_ok());
+    let debug_port = std::env::var("SCHEMIAU_DEBUG_PORT").ok().filter(|p| p.parse::<u16>().is_ok());
     // em depuração usa outra pasta de dados: se houver outra janela do app aberta,
     // o WebView2 compartilharia o processo dela e ignoraria a porta de depuração
     let mut ctx = WebContext::new(Some(local_app_dir().join(if debug_port.is_some() { "WebView2-debug" } else { "WebView2" })));
     let proto_root = root.clone();
-    // manutenção: XSDV_DEBUG_PORT=9333 habilita DevTools e depuração remota
+    // manutenção: SCHEMIAU_DEBUG_PORT=9333 habilita DevTools e depuração remota
     #[allow(unused_mut)]
     let mut builder = WebViewBuilder::new_with_web_context(&mut ctx)
         .with_asynchronous_custom_protocol("app".into(), move |_id, req, responder| {

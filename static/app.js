@@ -4,6 +4,13 @@
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const enc = s => s.split('/').map(encodeURIComponent).join('/');
 
+  // preferências gravadas com o nome antigo do app (XSD Viewer, até a versão 2.5)
+  for (const k of Object.keys(localStorage)) if (k.startsWith('xsdv.')) {
+    const n = 'schemiau.' + k.slice(5);
+    if (localStorage.getItem(n) === null) localStorage.setItem(n, localStorage.getItem(k));
+    localStorage.removeItem(k);
+  }
+
   const state = {
     projects: [],
     current: null,       // nome do projeto
@@ -142,7 +149,7 @@
       const r = await api('PATCH', `/api/projects/${encodeURIComponent(state.current)}`, { name: name.trim() });
       const c = state.cache.get(state.current); state.cache.delete(state.current);
       if (c) state.cache.set(r.name, c);
-      state.current = r.name; localStorage.setItem('xsdv.project', r.name);
+      state.current = r.name; localStorage.setItem('schemiau.project', r.name);
       await loadProjects(); renderProjectBlock();
     } catch (e) { toast(e.message, true); }
   }
@@ -155,7 +162,7 @@
     try {
       await api('DELETE', `/api/projects/${encodeURIComponent(state.current)}`);
       state.cache.delete(state.current);
-      state.current = null; localStorage.removeItem('xsdv.project');
+      state.current = null; localStorage.removeItem('schemiau.project');
       await loadProjects();
       $('projectBlock').hidden = true;
       resetView('Crie ou selecione um projeto à esquerda e envie os XSD.');
@@ -228,10 +235,10 @@
     // relê a lista: projetos vinculados podem ter mudado na pasta
     try { state.projects = await api('GET', '/api/projects'); } catch { /* usa a lista atual */ }
     state.current = name;
-    localStorage.setItem('xsdv.project', name);
+    localStorage.setItem('schemiau.project', name);
     renderProjects();
     renderProjectBlock();
-    const opts = JSON.parse(localStorage.getItem('xsdv.opts.' + name) || '{}');
+    const opts = JSON.parse(localStorage.getItem('schemiau.opts.' + name) || '{}');
     $('showTypes').checked = !!opts.types;
     if (opts.file !== undefined && [...$('rootFile').options].some(o => o.value === opts.file)) $('rootFile').value = opts.file;
     await buildProject(false);
@@ -278,7 +285,7 @@
     const c = state.cache.get(state.current);
     if (!c) return;
     const opts = rootOpts();
-    localStorage.setItem('xsdv.opts.' + state.current, JSON.stringify(opts));
+    localStorage.setItem('schemiau.opts.' + state.current, JSON.stringify(opts));
     // reaproveita a árvore já construída se as opções forem as mesmas
     const key = JSON.stringify(opts);
     if (!c.rootsByKey) c.rootsByKey = new Map();
@@ -808,7 +815,7 @@
     state.zoom = Math.min(2, Math.max(0.3, Math.round(z * 10) / 10));
     $('canvas').style.zoom = state.zoom;
     $('zoomVal').textContent = Math.round(state.zoom * 100) + '%';
-    localStorage.setItem('xsdv.zoom', state.zoom);
+    localStorage.setItem('schemiau.zoom', state.zoom);
   }
   $('zoomIn').onclick = () => setZoom(state.zoom + 0.1);
   $('zoomOut').onclick = () => setZoom(state.zoom - 0.1);
@@ -822,7 +829,7 @@
   // alternância de visão
   function setView(v, keepScroll) {
     state.view = v;
-    localStorage.setItem('xsdv.view', v);
+    localStorage.setItem('schemiau.view', v);
     document.body.classList.toggle('v-diagram', v === 'diagram');
     document.body.classList.toggle('v-validate', v === 'validate');
     $('dbar').hidden = $('diagram').hidden = v !== 'diagram';
@@ -1711,12 +1718,12 @@
 
   // ---------------- início ----------------
   (async () => {
-    setZoom(Number(localStorage.getItem('xsdv.zoom')) || 1);
-    const v0 = localStorage.getItem('xsdv.view');
+    setZoom(Number(localStorage.getItem('schemiau.zoom')) || 1);
+    const v0 = localStorage.getItem('schemiau.view');
     setView(v0 === 'diagram' || v0 === 'validate' || v0 === 'code' ? v0 : 'tree', true);
     try {
       await loadProjects();
-      const last = localStorage.getItem('xsdv.project');
+      const last = localStorage.getItem('schemiau.project');
       const pick = state.projects.find(p => p.name === last) || state.projects[0];
       if (pick) await openProject(pick.name);
     } catch (e) { toast('Falha ao carregar os projetos: ' + e.message, true); }

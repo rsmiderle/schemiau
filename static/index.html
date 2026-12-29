@@ -3,15 +3,15 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>XSD Viewer</title>
+<title>Schemiau</title>
 <link rel="stylesheet" href="style.css">
 <link rel="icon" href="gatinho.png">
 </head>
 <body>
 <div id="app">
   <aside id="side">
-    <div class="brand"><img src="gatinho.png" alt="" width="22" height="22"> XSD Viewer
-      <span class="brand-actions"><button id="btnManual" class="icon-btn about-btn" title="Manual de uso (F1)">Manual</button><button id="btnAbout" class="icon-btn about-btn" title="Sobre o XSD Viewer">Sobre</button></span></div>
+    <div class="brand"><img src="gatinho.png" alt="" width="22" height="22"> Schemiau
+      <span class="brand-actions"><button id="btnManual" class="icon-btn about-btn" title="Manual de uso (F1)">Manual</button><button id="btnAbout" class="icon-btn about-btn" title="Sobre o Schemiau">Sobre</button></span></div>
 
     <section class="block">
       <div class="block-head">
@@ -205,13 +205,13 @@
   </form>
 </dialog>
 <dialog id="manual">
-  <div class="man-head"><img src="gatinho.png" alt="" width="28" height="28"><h2>Manual do XSD Viewer</h2><form method="dialog"><button class="btn">Fechar</button></form></div>
+  <div class="man-head"><img src="gatinho.png" alt="" width="28" height="28"><h2>Manual do Schemiau</h2><form method="dialog"><button class="btn">Fechar</button></form></div>
   <div class="man-body">
     <nav id="manToc"></nav>
     <article id="manText">
 <section id="m-inicio">
 <h3>1. Primeiros passos</h3>
-<p>O XSD Viewer mostra a estrutura de um XML Schema (XSD) e confere se um XML segue esse schema. Tudo roda no seu computador: o app não usa servidor nem internet.</p>
+<p>O Schemiau mostra a estrutura de um XML Schema (XSD) e confere se um XML segue esse schema. Tudo roda no seu computador: o app não usa servidor nem internet.</p>
 <ol>
 <li>Clique em <b>+</b> ao lado de <b>Projetos</b> e dê um nome ao projeto (por exemplo, "TISS 4.03").</li>
 <li>Escolha de onde vêm os XSD (veja <a href="#m-projetos">Projetos</a>).</li>
@@ -377,8 +377,8 @@
   </div>
 </dialog>
 <dialog id="about">
-  <img src="gatinho.png" alt="Ícone do XSD Viewer" width="96" height="96">
-  <h2>XSD Viewer</h2>
+  <img src="gatinho.png" alt="Ícone do Schemiau" width="96" height="96">
+  <h2>Schemiau</h2>
   <div class="ver">versão {{VERSION}}</div>
   <p>Visualizador local de XML Schema (XSD). Organiza os schemas em projetos e mostra a estrutura em árvore ou em diagrama, com tipo, cardinalidade, obrigatoriedade e as relações entre os nós (sequence, choice, all, list, union). Tem busca que posiciona nos elementos encontrados, a visão do código dos XSD, um validador que confere se um XML segue o schema, apontando linha e coluna de cada erro, e a comparação entre versões de um schema.</p>
   <p>Roda só no seu computador: não usa servidor nem internet. Um projeto pode guardar uma cópia dos XSD (na pasta <code>projetos</code>, ao lado do executável) ou ler direto de uma pasta sua, sempre com os arquivos atuais.</p>

@@ -1811,6 +1811,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "schemiau"
+version = "2.6.0"
+dependencies = [
+ "rfd",
+ "serde_json",
+ "tao",
+ "winresource",
+ "wry",
+ "zip",
+]
+
+[[package]]
 name = "scoped-tls"
 version = "1.0.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2883,18 +2895,6 @@ dependencies = [
  "libc",
  "once_cell",
  "pkg-config",
-]
-
-[[package]]
-name = "xsd-viewer"
-version = "2.5.1"
-dependencies = [
- "rfd",
- "serde_json",
- "tao",
- "winresource",
- "wry",
- "zip",
 ]
 
 [[package]]

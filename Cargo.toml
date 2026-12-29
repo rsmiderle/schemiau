@@ -1,12 +1,12 @@
 [package]
-name = "xsd-viewer"
-version = "2.5.1"
+name = "schemiau"
+version = "2.6.0"
 edition = "2021"
 description = "Visualizador local de XML Schema (XSD)"
 license = "MIT"
 
 [[bin]]
-name = "XsdViewer"
+name = "Schemiau"
 path = "src/main.rs"
 
 [dependencies]

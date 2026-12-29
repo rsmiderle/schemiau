@@ -1,4 +1,4 @@
-"""Gera o ícone de gatinho do XSD Viewer (assets/gatinho.ico e assets/gatinho64.rgba).
+"""Gera o ícone de gatinho do Schemiau (assets/gatinho.ico e assets/gatinho64.rgba).
 
 Só usa a biblioteca padrão: desenha por geometria com supersampling e grava PNGs dentro do .ico.
 Uso: python assets/gerar_icone.py
