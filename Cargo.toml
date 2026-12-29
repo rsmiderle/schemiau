@@ -3,6 +3,7 @@ name = "xsd-viewer"
 version = "2.5.1"
 edition = "2021"
 description = "Visualizador local de XML Schema (XSD)"
+license = "MIT"
 
 [[bin]]
 name = "XsdViewer"

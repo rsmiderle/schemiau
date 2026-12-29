@@ -100,3 +100,7 @@ cargo build --release
 O executável é gerado em `target\release\XsdViewer.exe`. A interface (`static\`) e o ícone (`assets\`) ficam embutidos nele.
 Para regenerar o ícone, rode `python assets\gerar_icone.py`.
 Para depurar, rode com a variável `XSDV_DEBUG_PORT=9333`: isso habilita o DevTools e a depuração remota do WebView2.
+
+## Licença
+
+MIT. Veja o arquivo [LICENSE](LICENSE).
